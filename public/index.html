@@ -1,0 +1,502 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Hermes Memory Wiki</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            font-family: 'Monaco', 'Menlo', monospace;
+            background: #0a0e27;
+            color: #e0e0e0;
+            padding: 20px;
+            line-height: 1.6;
+        }
+        
+        .container {
+            max-width: 1400px;
+            margin: 0 auto;
+        }
+        
+        header {
+            text-align: center;
+            padding: 40px 0;
+            border-bottom: 2px solid #00ff88;
+            margin-bottom: 40px;
+        }
+        
+        h1 {
+            font-size: 2.5em;
+            color: #00ff88;
+            text-shadow: 0 0 20px rgba(0, 255, 136, 0.3);
+        }
+        
+        .subtitle {
+            color: #888;
+            margin-top: 10px;
+        }
+        
+        .search-bar {
+            width: 100%;
+            padding: 15px;
+            background: #1a1f3a;
+            border: 2px solid #00ff88;
+            color: #e0e0e0;
+            font-size: 16px;
+            font-family: inherit;
+            border-radius: 8px;
+            margin-bottom: 30px;
+        }
+        
+        .search-bar:focus {
+            outline: none;
+            box-shadow: 0 0 20px rgba(0, 255, 136, 0.3);
+        }
+        
+        .grid {
+            display: grid;
+            grid-template-columns: 1fr 2fr;
+            gap: 30px;
+            margin-bottom: 40px;
+        }
+        
+        .section {
+            background: #1a1f3a;
+            border: 1px solid #2a3f5a;
+            border-radius: 8px;
+            padding: 20px;
+        }
+        
+        .section h2 {
+            color: #00ff88;
+            margin-bottom: 20px;
+            font-size: 1.5em;
+            border-bottom: 1px solid #2a3f5a;
+            padding-bottom: 10px;
+        }
+        
+        .daily-log-list, .topic-list {
+            max-height: 500px;
+            overflow-y: auto;
+        }
+        
+        .log-item, .topic-item {
+            padding: 12px;
+            margin-bottom: 10px;
+            background: #0a0e27;
+            border-left: 3px solid #00ff88;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+        
+        .log-item:hover, .topic-item:hover {
+            background: #141829;
+            border-left-width: 5px;
+            transform: translateX(3px);
+        }
+        
+        .log-item.active, .topic-item.active {
+            background: #1a2f3a;
+            border-left-color: #ff00ff;
+        }
+        
+        .log-date {
+            color: #00ff88;
+            font-weight: bold;
+            margin-bottom: 5px;
+        }
+        
+        .log-preview {
+            color: #888;
+            font-size: 0.9em;
+        }
+        
+        .content-viewer {
+            background: #1a1f3a;
+            border: 1px solid #2a3f5a;
+            border-radius: 8px;
+            padding: 30px;
+            min-height: 600px;
+        }
+        
+        .content-viewer h3 {
+            color: #00ff88;
+            margin-bottom: 20px;
+        }
+        
+        .content-viewer pre {
+            background: #0a0e27;
+            padding: 20px;
+            border-radius: 4px;
+            overflow-x: auto;
+            white-space: pre-wrap;
+            word-wrap: break-word;
+        }
+        
+        .loading {
+            text-align: center;
+            color: #888;
+            padding: 40px;
+        }
+        
+        .error {
+            color: #ff4444;
+            padding: 20px;
+            background: #2a1a1a;
+            border-radius: 4px;
+        }
+        
+        .stats {
+            display: flex;
+            justify-content: space-around;
+            margin-bottom: 30px;
+            padding: 20px;
+            background: #1a1f3a;
+            border-radius: 8px;
+        }
+        
+        .stat-item {
+            text-align: center;
+        }
+        
+        .stat-value {
+            font-size: 2em;
+            color: #00ff88;
+            font-weight: bold;
+        }
+        
+        .stat-label {
+            color: #888;
+            margin-top: 5px;
+        }
+        
+        ::-webkit-scrollbar {
+            width: 10px;
+        }
+        
+        ::-webkit-scrollbar-track {
+            background: #0a0e27;
+        }
+        
+        ::-webkit-scrollbar-thumb {
+            background: #00ff88;
+            border-radius: 5px;
+        }
+        
+        ::-webkit-scrollbar-thumb:hover {
+            background: #00cc66;
+        }
+        
+        .empty-state {
+            text-align: center;
+            color: #666;
+            padding: 60px 20px;
+        }
+        
+        .memory-content {
+            line-height: 1.8;
+        }
+        
+        .memory-content p {
+            margin-bottom: 15px;
+        }
+        
+        .tabs {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 20px;
+        }
+        
+        .tab {
+            padding: 10px 20px;
+            background: #0a0e27;
+            border: 1px solid #2a3f5a;
+            color: #888;
+            cursor: pointer;
+            border-radius: 4px;
+            transition: all 0.2s;
+        }
+        
+        .tab:hover {
+            color: #00ff88;
+            border-color: #00ff88;
+        }
+        
+        .tab.active {
+            background: #00ff88;
+            color: #0a0e27;
+            border-color: #00ff88;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <header>
+            <h1>🧠 Hermes Memory Wiki</h1>
+            <div class="subtitle">Your AI's memory bank • Conversations • Daily logs</div>
+        </header>
+        
+        <input type="text" class="search-bar" id="searchBar" placeholder="Search memories, topics, daily logs...">
+        
+        <div class="stats">
+            <div class="stat-item">
+                <div class="stat-value" id="dailyLogCount">0</div>
+                <div class="stat-label">Daily Logs</div>
+            </div>
+            <div class="stat-item">
+                <div class="stat-value" id="topicCount">0</div>
+                <div class="stat-label">Topics</div>
+            </div>
+            <div class="stat-item">
+                <div class="stat-value" id="memorySize">0</div>
+                <div class="stat-label">Memory Entries</div>
+            </div>
+        </div>
+        
+        <div class="grid">
+            <div>
+                <div class="section">
+                    <h2>📅 Daily Logs</h2>
+                    <div class="daily-log-list" id="dailyLogList">
+                        <div class="loading">Loading daily logs...</div>
+                    </div>
+                </div>
+                
+                <div class="section" style="margin-top: 20px;">
+                    <h2>💡 Topics</h2>
+                    <div class="topic-list" id="topicList">
+                        <div class="loading">Loading topics...</div>
+                    </div>
+                </div>
+            </div>
+            
+            <div class="content-viewer" id="contentViewer">
+                <div class="empty-state">
+                    <h3>👈 Select a daily log or topic to view</h3>
+                    <p style="margin-top: 20px; color: #666;">Your memory archive awaits...</p>
+                </div>
+            </div>
+        </div>
+        
+        <div class="section">
+            <div class="tabs">
+                <div class="tab active" data-view="memory">Long-term Memory</div>
+                <div class="tab" data-view="recent">Recent Activity</div>
+            </div>
+            <div id="memoryContent">
+                <div class="loading">Loading memory...</div>
+            </div>
+        </div>
+    </div>
+    
+    <script>
+        const API_BASE = 'http://localhost:8765';
+        
+        let dailyLogs = [];
+        let topics = [];
+        let currentView = null;
+        
+        // Initialize
+        async function init() {
+            await loadDailyLogs();
+            await loadTopics();
+            await loadMemory();
+            setupSearch();
+            setupTabs();
+        }
+        
+        // Load daily logs
+        async function loadDailyLogs() {
+            try {
+                const response = await fetch(`${API_BASE}/api/daily-logs`);
+                dailyLogs = await response.json();
+                
+                document.getElementById('dailyLogCount').textContent = dailyLogs.length;
+                
+                const listEl = document.getElementById('dailyLogList');
+                if (dailyLogs.length === 0) {
+                    listEl.innerHTML = '<div class="empty-state">No daily logs yet</div>';
+                    return;
+                }
+                
+                listEl.innerHTML = dailyLogs.map(log => `
+                    <div class="log-item" data-date="${log.date}">
+                        <div class="log-date">${log.date}</div>
+                        <div class="log-preview">${log.preview}</div>
+                    </div>
+                `).join('');
+                
+                // Add click handlers
+                listEl.querySelectorAll('.log-item').forEach(item => {
+                    item.addEventListener('click', () => loadDailyLog(item.dataset.date));
+                });
+            } catch (err) {
+                document.getElementById('dailyLogList').innerHTML = 
+                    `<div class="error">Failed to load daily logs: ${err.message}</div>`;
+            }
+        }
+        
+        // Load topics from session search
+        async function loadTopics() {
+            try {
+                const response = await fetch(`${API_BASE}/api/topics`);
+                topics = await response.json();
+                
+                document.getElementById('topicCount').textContent = topics.length;
+                
+                const listEl = document.getElementById('topicList');
+                if (topics.length === 0) {
+                    listEl.innerHTML = '<div class="empty-state">No topics yet</div>';
+                    return;
+                }
+                
+                listEl.innerHTML = topics.map(topic => `
+                    <div class="topic-item" data-id="${topic.session_id}">
+                        <div class="log-date">${topic.title}</div>
+                        <div class="log-preview">${topic.preview} • ${topic.when}</div>
+                    </div>
+                `).join('');
+                
+                // Add click handlers
+                listEl.querySelectorAll('.topic-item').forEach(item => {
+                    item.addEventListener('click', () => loadTopic(item.dataset.id));
+                });
+            } catch (err) {
+                document.getElementById('topicList').innerHTML = 
+                    `<div class="error">Failed to load topics: ${err.message}</div>`;
+            }
+        }
+        
+        // Load daily log content
+        async function loadDailyLog(date) {
+            try {
+                // Highlight selected
+                document.querySelectorAll('.log-item').forEach(el => el.classList.remove('active'));
+                document.querySelector(`[data-date="${date}"]`).classList.add('active');
+                
+                const response = await fetch(`${API_BASE}/api/daily-log/${date}`);
+                const data = await response.json();
+                
+                const viewer = document.getElementById('contentViewer');
+                viewer.innerHTML = `
+                    <h3>📅 ${date}</h3>
+                    <div class="memory-content">
+                        <pre>${data.content || 'No entries for this day'}</pre>
+                    </div>
+                `;
+            } catch (err) {
+                document.getElementById('contentViewer').innerHTML = 
+                    `<div class="error">Failed to load log: ${err.message}</div>`;
+            }
+        }
+        
+        // Load topic/session content
+        async function loadTopic(sessionId) {
+            try {
+                // Highlight selected
+                document.querySelectorAll('.topic-item').forEach(el => el.classList.remove('active'));
+                document.querySelector(`[data-id="${sessionId}"]`).classList.add('active');
+                
+                const response = await fetch(`${API_BASE}/api/topic/${sessionId}`);
+                const data = await response.json();
+                
+                const viewer = document.getElementById('contentViewer');
+                viewer.innerHTML = `
+                    <h3>💡 ${data.title}</h3>
+                    <div style="color: #888; margin-bottom: 20px;">${data.when} • ${data.source}</div>
+                    <div class="memory-content">
+                        <pre>${data.messages}</pre>
+                    </div>
+                `;
+            } catch (err) {
+                document.getElementById('contentViewer').innerHTML = 
+                    `<div class="error">Failed to load topic: ${err.message}</div>`;
+            }
+        }
+        
+        // Load long-term memory
+        async function loadMemory() {
+            try {
+                const response = await fetch(`${API_BASE}/api/memory`);
+                const data = await response.json();
+                
+                document.getElementById('memorySize').textContent = data.entries;
+                
+                const contentEl = document.getElementById('memoryContent');
+                contentEl.innerHTML = `
+                    <div class="memory-content">
+                        <pre>${data.content || 'No long-term memory yet'}</pre>
+                    </div>
+                `;
+            } catch (err) {
+                document.getElementById('memoryContent').innerHTML = 
+                    `<div class="error">Failed to load memory: ${err.message}</div>`;
+            }
+        }
+        
+        // Search functionality
+        function setupSearch() {
+            const searchBar = document.getElementById('searchBar');
+            searchBar.addEventListener('input', (e) => {
+                const query = e.target.value.toLowerCase();
+                
+                // Filter daily logs
+                document.querySelectorAll('.log-item').forEach(item => {
+                    const text = item.textContent.toLowerCase();
+                    item.style.display = text.includes(query) ? 'block' : 'none';
+                });
+                
+                // Filter topics
+                document.querySelectorAll('.topic-item').forEach(item => {
+                    const text = item.textContent.toLowerCase();
+                    item.style.display = text.includes(query) ? 'block' : 'none';
+                });
+            });
+        }
+        
+        // Tab switching
+        function setupTabs() {
+            document.querySelectorAll('.tab').forEach(tab => {
+                tab.addEventListener('click', async () => {
+                    document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+                    tab.classList.add('active');
+                    
+                    const view = tab.dataset.view;
+                    if (view === 'memory') {
+                        await loadMemory();
+                    } else if (view === 'recent') {
+                        await loadRecentActivity();
+                    }
+                });
+            });
+        }
+        
+        // Load recent activity
+        async function loadRecentActivity() {
+            try {
+                const response = await fetch(`${API_BASE}/api/recent`);
+                const data = await response.json();
+                
+                const contentEl = document.getElementById('memoryContent');
+                contentEl.innerHTML = `
+                    <div class="memory-content">
+                        <pre>${data.content || 'No recent activity'}</pre>
+                    </div>
+                `;
+            } catch (err) {
+                document.getElementById('memoryContent').innerHTML = 
+                    `<div class="error">Failed to load recent activity: ${err.message}</div>`;
+            }
+        }
+        
+        // Start the app
+        init();
+    </script>
+</body>
+</html>
