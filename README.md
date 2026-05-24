@@ -1,28 +1,26 @@
 # 🧠 Hermes Memory Wiki
 
-A beautiful web interface for browsing your Hermes Agent's memory, daily logs, and conversation history.
+A local web interface for browsing Hermes memory, daily logs, conversation history, Obsidian markdown vaults, and crypto transcript folders.
 
 ![Memory Wiki](https://img.shields.io/badge/Hermes-Memory_Wiki-00ff88?style=for-the-badge)
 
 ## Features
 
-- 📅 **Daily Logs** - Browse all your daily memory files chronologically
-- 💡 **Topics** - View conversation topics extracted from session history
-- 🧠 **Long-term Memory** - Read your curated MEMORY.md content
-- 🔍 **Search** - Full-text search across logs and topics
-- 📊 **Stats** - Quick overview of your memory bank
-- 🎨 **Dark Theme** - Cyberpunk-inspired design
+- 📅 Daily logs from `~/.hermes/hermes-agent/memory/*.md`
+- 💡 Conversation/session topics from Hermes SessionDB when available
+- 🧠 Long-term Hermes memory from `~/.hermes/hermes-agent/MEMORY.md`
+- 📚 Knowledge index for configured markdown roots
+- 🔗 Obsidian wikilink extraction
+- 🏷️ Tags from frontmatter, hashtags, configured source tags, and inferred keywords
+- ₿ Crypto transcript indexing for the crypto desk
+- 🔍 Full-text search across indexed markdown content
+- 🖥️ Main-machine bridge support through a synced/mounted Obsidian mirror path
 
 ## Quick Start
 
 ```bash
-# Navigate to memory-wiki directory
 cd ~/.hermes/hermes-agent/memory-wiki
-
-# Run the server
 python3 src/server.py
-
-# Open in browser
 open http://localhost:8765
 ```
 
@@ -32,54 +30,163 @@ Or use the launcher:
 ./start.sh
 ```
 
-## How It Works
+## v1.1 Knowledge Roots
 
-The Memory Wiki consists of:
+Private/local roots are configured in `config.json`. This file is ignored by git so private paths do not get committed.
 
-1. **Frontend** (`public/index.html`) - Single-page app with clean UI
-2. **Backend** (`src/server.py`) - Python HTTP server that reads:
-   - Daily logs from `~/.hermes/hermes-agent/memory/*.md`
-   - Long-term memory from `~/.hermes/hermes-agent/MEMORY.md`
-   - Session data via Hermes SessionDB
+Start from the example:
+
+```bash
+cp config.example.json config.json
+```
+
+Default useful roots:
+
+```json
+{
+  "roots": [
+    {
+      "name": "VM Obsidian Vault",
+      "path": "~/Documents/Obsidian Vault",
+      "kind": "obsidian",
+      "tags": ["obsidian", "vm"]
+    },
+    {
+      "name": "Crypto Desk Transcripts",
+      "path": "~/Documents/crypto-desk/transcripts",
+      "kind": "crypto_transcript",
+      "tags": ["crypto", "crypto-desk", "transcript"]
+    },
+    {
+      "name": "Main Machine Obsidian Mirror",
+      "path": "~/main-machine/Obsidian Vault",
+      "kind": "obsidian",
+      "tags": ["obsidian", "main-machine", "mirror"]
+    }
+  ]
+}
+```
+
+## Bridging Main-Machine Obsidian into the VM
+
+Best option: sync/mirror the main machine vault into a folder visible to this VM, then point `config.json` at that folder.
+
+Recommended bridge path:
+
+```text
+~/main-machine/Obsidian Vault
+```
+
+Good ways to populate it:
+
+### Option A: Syncthing
+
+Use Syncthing between the main Mac and this VM. This is the cleanest continuous bridge.
+
+- Main machine shares the Obsidian vault folder.
+- VM receives it at `~/main-machine/Obsidian Vault`.
+- Memory Wiki indexes the mirror read-only.
+
+### Option B: rsync over Tailscale/SSH
+
+If the main machine is reachable by SSH:
+
+```bash
+mkdir -p ~/main-machine
+rsync -av --delete \
+  "MAIN_HOST:/path/to/Obsidian Vault/" \
+  "$HOME/main-machine/Obsidian Vault/"
+```
+
+Then rerun/refresh Memory Wiki.
+
+### Option C: Cloud-synced folder
+
+Use iCloud/Dropbox/Google Drive to place a local mirror in the VM and configure that path. This is easiest but can be slower/flakier.
+
+## Crypto Transcript Indexing
+
+The crypto transcript folder currently lives at:
+
+```text
+~/Documents/crypto-desk/transcripts
+```
+
+Markdown transcripts there are tagged as:
+
+```text
+crypto
+crypto-desk
+transcript
+crypto-transcript
+```
+
+The indexer also infers tags such as:
+
+```text
+bitcoin
+ethereum
+coinbase
+circle
+silver
+ai
+legal
+tax
+hermes
+bmad
+shellforge
+```
 
 ## API Endpoints
 
-- `GET /api/daily-logs` - List all daily logs
-- `GET /api/daily-log/:date` - Get specific log content
-- `GET /api/topics` - List conversation topics (from SessionDB)
-- `GET /api/topic/:id` - Get session messages
-- `GET /api/memory` - Get long-term memory (MEMORY.md)
-- `GET /api/recent` - Get last 7 days combined
+Memory/session endpoints:
 
-## File Structure
+- `GET /api/daily-logs`
+- `GET /api/daily-log/:date`
+- `GET /api/topics`
+- `GET /api/topic/:id`
+- `GET /api/memory`
+- `GET /api/recent`
 
-```
-memory-wiki/
-├── public/
-│   └── index.html      # Frontend UI
-├── src/
-│   └── server.py       # Backend API server
-├── start.sh            # Quick launcher
-└── README.md           # This file
-```
+Knowledge endpoints:
 
-## Requirements
-
-- Python 3.9+
-- Hermes Agent installed
-- Active Hermes workspace with memory files
+- `GET /api/knowledge?q=bitcoin&tag=crypto&kind=crypto_transcript`
+- `GET /api/knowledge/:id`
+- `GET /api/tags`
+- `GET /api/sources`
 
 ## Development
 
-The server runs on port 8765 by default. To change:
+Run tests:
 
-```python
-# In src/server.py
-port = 8765  # Change this
+```bash
+python3 tests/test_indexer.py
+python3 -m py_compile src/*.py
 ```
 
-## Credits
+Smoke-test APIs:
 
-Built with ❤️ for the Hermes Agent ecosystem.
+```bash
+python3 src/server.py
+curl http://localhost:8765/api/sources
+curl 'http://localhost:8765/api/knowledge?q=bitcoin'
+```
 
-Inspired by the video: [6 Hermes Use Cases That Changed My Workflow](https://youtu.be/AQHlyGA2cZM)
+## File Structure
+
+```text
+memory-wiki/
+├── config.example.json
+├── public/index.html
+├── src/indexer.py
+├── src/server.py
+├── tests/test_indexer.py
+├── start.sh
+└── README.md
+```
+
+## Privacy Notes
+
+- `config.json` is gitignored.
+- Indexed note/transcript content is served locally only.
+- Do not deploy this publicly without adding authentication and reviewing private content exposure.

@@ -1,0 +1,24 @@
+{
+  "roots": [
+    {
+      "name": "VM Obsidian Vault",
+      "path": "~/Documents/Obsidian Vault",
+      "kind": "obsidian",
+      "tags": ["obsidian", "vm"]
+    },
+    {
+      "name": "Crypto Desk Transcripts",
+      "path": "~/Documents/crypto-desk/transcripts",
+      "kind": "crypto_transcript",
+      "tags": ["crypto", "crypto-desk", "transcript"]
+    },
+    {
+      "name": "Main Machine Obsidian Mirror",
+      "path": "~/main-machine/Obsidian Vault",
+      "kind": "obsidian",
+      "tags": ["obsidian", "main-machine", "mirror"]
+    }
+  ],
+  "exclude_dirs": [".git", ".obsidian", "node_modules", "__pycache__"],
+  "max_file_bytes": 750000
+}
